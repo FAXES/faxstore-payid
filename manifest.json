@@ -1,0 +1,17 @@
+{
+  "id": "payid",
+  "name": "PayID",
+  "author": "Weblutions",
+  "version": "1.0.0",
+  "min_faxstore_version": "3.4.0",
+  "backend": [
+    "payid.js"
+  ],
+  "css": [],
+  "ejs": [
+    "payid-pay.ejs",
+    "payid-staff.ejs"
+  ],
+  "js": [],
+  "npm": []
+}

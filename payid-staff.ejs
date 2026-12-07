@@ -1,0 +1,159 @@
+<%- include('../staff/__header', {title: 'PayID'}) %>
+<% const c = payid.config, cur = settings.currency || '$', money = v => cur + Number(v || 0).toFixed(2), sent = payid.pending.filter(p => p.sentAt); %>
+<style>
+    .fsp { --fsp-border: var(--staffBorder, #3f4042); --fsp-muted: var(--staffGray, #b3b1b2); --fsp-panel: var(--navbg, #25272d); --fsp-bg: var(--bg, #1c1e24); --fsp-accent: var(--brightBlue, #00a6ff); }
+    .fsp-head { margin: 0.5rem 0 1rem; }
+    .fsp-head h2 { margin: 0; }
+    .fsp-intro { color: var(--fsp-muted); margin: 0.3rem 0 0; max-width: 48rem; }
+    .fsp-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; }
+    .fsp-nav a.buttonSmall { margin: 0; width: auto; display: inline-flex; align-items: center; gap: 0.4rem; }
+    .fsp-nav-active { background-color: var(--staffAccentLight, #0c4c6e) !important; }
+    .fsp-banner { padding: 0.75rem 1rem; border-radius: 0.6rem; margin-bottom: 1rem; border: 1px solid var(--orangeHover, #d17021); background: rgba(209, 112, 33, 0.12); }
+    .fsp-banner p { margin: 0; }
+    .fsp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
+    .fsp-tile { background: var(--fsp-panel); border: 1px solid var(--fsp-border); border-radius: 0.8rem; padding: 0.9rem 1rem; min-width: 0; }
+    .fsp-tile h5 { margin: 0; color: var(--fsp-muted); font-weight: 500; font-size: 0.82rem; }
+    .fsp-tile strong { display: block; font-size: 1.6rem; line-height: 1.2; margin: 0.25rem 0 0.15rem; }
+    .fsp-tile small { color: var(--fsp-muted); font-size: 0.78rem; }
+    .fsp-tile-alert { border-color: rgba(0, 166, 255, 0.45); background: rgba(0, 166, 255, 0.07); }
+    .fsp-table-wrap { overflow-x: auto; background: var(--fsp-panel); border: 1px solid var(--fsp-border); border-radius: 0.8rem; }
+    .fsp-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin: 0; }
+    .fsp-table th { text-align: left; font-weight: 600; color: var(--fsp-muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; padding: 0.7rem 0.75rem; border-bottom: 1px solid var(--fsp-border); white-space: nowrap; background: none; }
+    .fsp-table td { padding: 0.65rem 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); vertical-align: middle; }
+    .fsp-table tr:last-child td { border-bottom: 0; }
+    .fsp-ref { font-family: ui-monospace, Menlo, monospace; font-weight: 700; letter-spacing: 0.08em; }
+    .fsp-customer { display: flex; align-items: center; gap: 0.6rem; color: inherit; text-decoration: none; min-width: 0; }
+    .fsp-customer img { width: 2rem; height: 2rem; border-radius: 50%; object-fit: cover; flex: none; background: #2c2f36; }
+    .fsp-customer span { display: flex; flex-direction: column; min-width: 0; }
+    .fsp-customer strong, .fsp-customer small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 13rem; }
+    .fsp-muted, .fsp-customer small { color: var(--fsp-muted); font-size: 0.8rem; }
+    .fsp-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; background: rgba(243, 212, 102, 0.14); color: #f3d466; }
+    .fsp-badge-sent { background: rgba(0, 166, 255, 0.15); color: #7fd0ff; }
+    .fsp-actions { white-space: nowrap; text-align: right; }
+    .fsp-actions form { display: inline-block; margin: 0 0 0 0.25rem; }
+    .fsp-actions button.tableButton { width: auto; margin: 0; padding: 0.35rem 0.75rem; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+    .fsp-empty { text-align: center; padding: 2.5rem 1rem !important; color: var(--fsp-muted); }
+    .fsp-empty i, .fsp-empty svg { display: block; margin: 0 auto 0.6rem; font-size: 1.6rem; color: var(--greenHover, #44d121); }
+    .fsp-card { background: var(--fsp-panel); border: 1px solid var(--fsp-border); border-radius: 0.8rem; padding: 1.1rem 1.25rem; margin-bottom: 1rem; }
+    .fsp-card-head h3 { margin: 0; font-size: 1.05rem; }
+    .fsp-card-head p { margin: 0.2rem 0 0; color: var(--fsp-muted); font-size: 0.85rem; }
+    .fsp-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 0.4rem 1.5rem; align-items: center; padding: 0.85rem 0; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+    .fsp-card-head + .fsp-field { border-top: 0; margin-top: 0.4rem; }
+    .fsp-field-stack { grid-template-columns: 1fr; }
+    .fsp-field label { display: block; font-weight: 600; font-size: 0.92rem; margin: 0; }
+    .fsp-help { margin: 0.15rem 0 0; color: var(--fsp-muted); font-size: 0.8rem; line-height: 1.4; }
+    .fsp input[type="text"], .fsp input[type="number"], .fsp textarea { margin: 0; width: 100%; }
+    .fsp textarea { height: auto; min-height: 5.5rem; padding: 0.7rem 0.8rem; font-size: 0.92rem; line-height: 1.45; }
+    .fsp-unit { display: flex; align-items: center; gap: 0.5rem; }
+    .fsp .fsp-unit input { width: 6.5rem; flex: none; }
+    .fsp-unit span { color: var(--fsp-muted); font-size: 0.85rem; }
+    .fsp-savebar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: flex-end; gap: 0.75rem; padding: 0.75rem 1rem; background: var(--fsp-panel); border: 1px solid var(--fsp-border); border-radius: 0.8rem; }
+    .fsp-savebar span { color: var(--fsp-muted); font-size: 0.85rem; margin-right: auto; }
+    .fsp-savebar .buttonSmall { margin: 0; width: auto; }
+    @media (max-width: 900px) { .fsp-field { grid-template-columns: 1fr; } }
+</style>
+
+<div class="fsp">
+    <div class="fsp-head">
+        <h2>PayID</h2>
+        <p class="fsp-intro">Find each reference in your bank account, then mark the payment as received to give the customer their order.</p>
+    </div>
+
+    <% if(payid.isOwner) { %>
+        <nav class="fsp-nav" aria-label="PayID">
+            <a class="buttonSmall buttonBlue <%= payid.tab === 'payments' ? 'fsp-nav-active' : '' %>" href="/staff/payid"><i class="fa-solid fa-list-check"></i> Payments</a>
+            <a class="buttonSmall buttonBlue <%= payid.tab === 'settings' ? 'fsp-nav-active' : '' %>" href="/staff/payid?tab=settings"><i class="fa-solid fa-sliders"></i> Settings</a>
+        </nav>
+    <% } %>
+
+    <% if(!payid.aud) { %>
+        <div class="fsp-banner"><p><i class="fa-solid fa-triangle-exclamation"></i> PayID only shows at checkout when your store charges in AUD.</p></div>
+    <% } else if(!c.payId || !c.accountName) { %>
+        <div class="fsp-banner"><p><i class="fa-solid fa-triangle-exclamation"></i> Add your PayID and account name<%= payid.isOwner ? ' under Settings' : '' %> to show PayID at checkout.</p></div>
+    <% } %>
+
+    <% if(payid.tab === 'payments') { %>
+        <div class="fsp-tiles">
+            <div class="fsp-tile"><h5>Waiting</h5><strong><%= payid.pending.length %></strong><small>PayID orders open</small></div>
+            <div class="fsp-tile <%= sent.length ? 'fsp-tile-alert' : '' %>"><h5>Customer says sent</h5><strong><%= sent.length %></strong><small>Check these first</small></div>
+            <div class="fsp-tile"><h5>Amount waiting</h5><strong><%= money(payid.pending.reduce((t, p) => t + Number(p.total || 0), 0)) %></strong><small>Across open orders</small></div>
+            <div class="fsp-tile"><h5>Received</h5><strong><%= payid.month.count %></strong><small><%= money(payid.month.total) %> in the last 30 days</small></div>
+        </div>
+
+        <div class="fsp-table-wrap">
+            <table class="fsp-table">
+                <thead>
+                    <tr><th>Reference</th><th>Customer</th><th>Amount</th><th class="disableOnMobile">Started</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    <% if(!payid.pending.length) { %>
+                        <tr><td colspan="6" class="fsp-empty"><i class="fa-solid fa-circle-check"></i>No PayID payments are waiting.</td></tr>
+                    <% } %>
+                    <% payid.pending.forEach(function(p) { %>
+                        <tr>
+                            <td class="fsp-ref"><%= p.reference %></td>
+                            <td>
+                                <a class="fsp-customer" href="/staff/customers/<%= p.userId %>">
+                                    <img src="<%= p.avatar || '/assets/images/faxstore.png' %>" alt="">
+                                    <span><strong><%= p.user?.username || p.userId %></strong><% if(p.user?.email) { %><small><%= p.user.email %></small><% } %></span>
+                                </a>
+                            </td>
+                            <td><strong><%= money(p.total) %></strong></td>
+                            <td class="disableOnMobile"><span data-ago="<%= p.createdAt %>"></span></td>
+                            <td>
+                                <% if(p.sentAt) { %><span class="fsp-badge fsp-badge-sent"><i class="fa-solid fa-hourglass-half"></i> Sent <span data-ago="<%= p.sentAt %>"></span></span>
+                                <% } else { %><span class="fsp-badge"><i class="fa-solid fa-clock"></i> Waiting</span><% } %>
+                                <% if(p.expiresAt) { %><div class="fsp-muted">Expires <span data-ago="<%= p.expiresAt %>"></span></div><% } %>
+                            </td>
+                            <td class="fsp-actions">
+                                <form method="post" action="/backend/payid/<%= p.id %>/paid"><button type="submit" class="tableButton tableButtonGreen" onclick="return confirm('Mark <%= p.reference %> as received? The customer gets their order straight away.')"><i class="fa-solid fa-check"></i> Received</button></form>
+                                <form method="post" action="/backend/payid/<%= p.id %>/cancel"><button type="submit" class="tableButton tableButtonRed" onclick="return confirm('Cancel <%= p.reference %>? Only do this if the money never arrived.')"><i class="fa-solid fa-xmark"></i> Cancel</button></form>
+                            </td>
+                        </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+    <% } else { %>
+        <form method="post" action="/backend/payid/settings" autocomplete="off">
+            <section class="fsp-card">
+                <header class="fsp-card-head"><h3>Your PayID</h3><p>Where customers send their payment.</p></header>
+                <div class="fsp-field">
+                    <div><label for="fsp-payid">PayID</label><p class="fsp-help">The email, mobile number or ABN registered with your bank.</p></div>
+                    <input type="text" id="fsp-payid" name="payId" value="<%= c.payId %>" placeholder="payments@demostore.com.au" maxlength="100">
+                </div>
+                <div class="fsp-field">
+                    <div><label for="fsp-name">Account name</label><p class="fsp-help">Customers see this so they can check it matches what their bank shows before paying.</p></div>
+                    <input type="text" id="fsp-name" name="accountName" value="<%= c.accountName %>" placeholder="Demo Store Pty Ltd" maxlength="140">
+                </div>
+            </section>
+            <section class="fsp-card">
+                <header class="fsp-card-head"><h3>Checkout</h3><p>What customers see when they pick PayID.</p></header>
+                <div class="fsp-field">
+                    <div><label for="fsp-label">Button label</label><p class="fsp-help">The text on the checkout button.</p></div>
+                    <input type="text" id="fsp-label" name="label" value="<%= c.label %>" maxlength="60">
+                </div>
+                <div class="fsp-field">
+                    <div><label for="fsp-hours">Time to pay</label><p class="fsp-help">Unpaid PayID orders are removed after this, so mark payments as received before then.</p></div>
+                    <div class="fsp-unit"><input type="number" id="fsp-hours" name="hours" value="<%= c.hours %>" min="1" max="720"><span>hours</span></div>
+                </div>
+                <div class="fsp-field fsp-field-stack">
+                    <div><label for="fsp-instructions">Instructions</label><p class="fsp-help">Shown at the top of the payment page.</p></div>
+                    <textarea id="fsp-instructions" name="instructions" maxlength="1000" data-gramm_editor="false"><%= c.instructions %></textarea>
+                </div>
+            </section>
+            <div class="fsp-savebar"><span>Only the store owner can change these settings.</span><button type="submit" class="buttonSmall buttonGreen"><i class="fa-solid fa-check"></i> Save settings</button></div>
+        </form>
+    <% } %>
+</div>
+<script>
+    (function() {
+        const rtf = new Intl.RelativeTimeFormat([], {numeric: 'auto'});
+        document.querySelectorAll('[data-ago]').forEach(e => {
+            const ts = Number(e.dataset.ago), m = Math.round((ts - Date.now()) / 60000), a = Math.abs(m);
+            e.textContent = a < 60 ? rtf.format(m, 'minute') : a < 1440 ? rtf.format(Math.round(m / 60), 'hour') : rtf.format(Math.round(m / 1440), 'day');
+            e.title = new Date(ts).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'});
+        });
+    })();
+</script>
+<%- include('../staff/__footer') %>
